@@ -106,25 +106,20 @@ def plot_resource_allocation(y_pred):
     return fig
 
 def efficiency_baseline_vs_model(y_true, y_pred):
-    correct = np.sum(y_true == y_pred)
-    model_acc = correct / len(y_true)
-
-    random_acc = 1 / len(np.unique(y_true))
-
-    improvement = (model_acc - random_acc) / random_acc * 100
+    """Compare the model with always predicting the most common triage level."""
+    model_acc = np.mean(y_true == y_pred)
+    values, counts = np.unique(y_true, return_counts=True)
+    baseline_acc = counts.max() / len(y_true)
+    lift_pts = (model_acc - baseline_acc) * 100
 
     fig, ax = plt.subplots(figsize=(8, 5))
-    methods = ['Random Assignment', 'Triage Model']
-    accs = [random_acc, model_acc]
+    methods = [f'Always predict Level {values[counts.argmax()]}', 'Triage model']
+    accs = [baseline_acc, model_acc]
     bars = ax.bar(methods, accs, color=['#cccccc', '#2b6cb0'])
-
-    ax.set_ylabel('Accuracy')
-    ax.set_title(f'Model vs Baseline - {improvement:.1f}% Efficiency Improvement')
+    ax.set_ylabel('Accuracy on held-out patients')
+    ax.set_title(f'Model vs Majority-Class Baseline (+{lift_pts:.1f} points)')
     ax.set_ylim([0, 1])
-
     for bar, acc in zip(bars, accs):
-        height = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width()/2., height,
+        ax.text(bar.get_x() + bar.get_width() / 2., bar.get_height(),
                 f'{acc*100:.1f}%', ha='center', va='bottom', fontsize=11, fontweight='bold')
-
-    return fig, improvement
+    return fig, baseline_acc

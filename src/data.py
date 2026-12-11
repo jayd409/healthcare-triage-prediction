@@ -1,51 +1,14 @@
 import pandas as pd
 import numpy as np
-import urllib.request
 
 def load_data():
-    try:
-        url = 'https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data'
-        df = pd.read_csv(url, header=None)
-        print(f"Loaded real data: {len(df)} records from UCI ML repo")
-        return process_real_data(df)
-    except Exception as e:
-        print(f"Could not download data ({e}), generating synthetic...")
-        return generate_synthetic_data()
+    """Return the simulated emergency-department dataset.
 
-def process_real_data(df):
-    if len(df.columns) < 14:
-        return generate_synthetic_data()
-
-    df_clean = df.iloc[:, [0, 1, 2, 3, 4, 5, 6, 7, 8, 13]].copy()
-    df_clean.columns = ['age', 'gender', 'chest_pain', 'systolic_bp', 'cholesterol',
-                        'max_hr', 'st_depression', 'st_slope', 'vessels', 'heart_disease']
-    df_clean = df_clean.replace('?', np.nan).dropna()
-    df_clean = pd.to_numeric(df_clean, errors='coerce').dropna()
-
-    n = len(df_clean)
-    df_clean['diastolic_bp'] = np.maximum(df_clean['systolic_bp'] * 0.5 - np.random.normal(10, 5, n), 40)
-    df_clean['heart_rate'] = df_clean['max_hr']
-    df_clean['spo2'] = 95 + (df_clean['heart_disease'] == 0) * 3 - np.random.normal(0, 2, n)
-    df_clean['spo2'] = np.clip(df_clean['spo2'], 85, 100)
-    df_clean['temp_f'] = 98.6 + np.random.normal(0, 1, n)
-    df_clean['pain_scale'] = np.clip(df_clean['chest_pain'] * 2 + np.random.normal(0, 1, n), 0, 10).astype(int)
-    df_clean['chief_complaint'] = np.random.choice(['chest_pain', 'dyspnea', 'abdominal', 'trauma', 'neuro', 'other'], n)
-    df_clean['consciousness'] = np.where(df_clean['heart_disease'] > 1, 'verbal', np.where(df_clean['heart_disease'] > 0, 'alert', 'pain'))
-    df_clean['arrival_mode'] = np.random.choice(['walk-in', 'ambulance', 'helicopter'], n, p=[0.6, 0.35, 0.05])
-    df_clean['prev_visits'] = np.random.randint(0, 11, n)
-    df_clean['num_comorbidities'] = np.random.randint(0, 6, n)
-
-    df_clean['triage_level'] = np.clip(4 - (df_clean['heart_disease'] > 2).astype(int) * 2
-                                        - (df_clean['spo2'] < 90).astype(int)
-                                        - (df_clean['pain_scale'] > 7).astype(int), 1, 5).astype(int)
-
-    df_clean['age_group'] = pd.cut(df_clean['age'], bins=[0, 30, 50, 65, 80, 100],
-                                    labels=['18-30', '31-50', '51-65', '66-80', '80+'])
-
-    cols = ['age', 'gender', 'chief_complaint', 'systolic_bp', 'diastolic_bp', 'heart_rate',
-            'spo2', 'temp_f', 'pain_scale', 'consciousness', 'arrival_mode', 'prev_visits',
-            'num_comorbidities', 'age_group', 'triage_level']
-    return df_clean[[c for c in cols if c in df_clean.columns]].reset_index(drop=True)
+    Patients are generated with a fixed seed using published Emergency Severity
+    Index (ESI) level proportions, so every run produces the same data.
+    """
+    df = generate_synthetic_data()
+    return df
 
 def generate_synthetic_data():
     """Generate realistic patient triage data based on ESI (Emergency Severity Index) levels."""
